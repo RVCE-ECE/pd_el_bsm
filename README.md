@@ -83,6 +83,47 @@ cd test && make            # cocotb, needs iverilog + cocotb
 cd research && ./run_equivalence.sh && ./run_dataset_eval.sh
 ```
 
+## Results
+
+Final design: single **1x1 tile**, 71.1% utilisation, 10 MHz.
+
+| Check | Result |
+|---|---|
+| cocotb tests (RTL) | 11 / 11 pass |
+| Gate-level tests (GDS workflow) | pass |
+| GDS build, precheck | pass |
+| DRC, LVS, antenna | pass |
+| Timing at 10 MHz | no setup or hold violations |
+| Equivalence with original V2.1 RTL | 27,460 samples, 0 mismatches |
+
+All files are in [`results/`](results/), including the simulation waveform `tb.fst` and the pass/fail record `results.xml`. [`results/README.md`](results/README.md) explains each file and how to regenerate them.
+
+### Simulation waveforms (GTKWave)
+
+`uo_out` bits, MSB first: CRITICAL, WARNING, THERMAL_RISK, SENSOR_DEGRADED, ISOLATE, DERATE, state[1:0]. `uio_out[7]` is BUSY.
+
+**Over-temperature test:** `uo_out` goes `00000000` (NORMAL) → `01000101` (WARNING + DERATE) → `10001110` (CRITICAL + ISOLATE).
+
+![Over-temperature test in GTKWave](results/1_simulation_waveforms/gtkwave_over_temperature_test.png)
+
+**Thermal ramp test:** THERMAL_RISK (`uo_out[5]`) rises at about 562 µs, well before ISOLATE at about 697 µs. Voltage and current are perfectly constant in this test, so SENSOR_DEGRADED (`uo_out[4]`) is also set by the stuck-sensor check.
+
+![Thermal prediction test in GTKWave](results/1_simulation_waveforms/gtkwave_thermal_prediction_test.png)
+
+**Slow host test:** each BYTE_STROBE is held for 25 clocks (`uio_in` = 01). Every pulse is counted once, and the sample is read correctly (`uo_out` stays NORMAL).
+
+![Slow host test in GTKWave](results/1_simulation_waveforms/gtkwave_slow_host_test.png)
+
+### Figures
+
+![Figure 1: sending one sample](results/2_figures/fig1_sample_transfer.png)
+
+![Figure 2: over-temperature response](results/2_figures/fig2_over_temperature.png)
+
+![Figure 3: thermal trend prediction](results/2_figures/fig3_thermal_prediction.png)
+
+Figure 3 repeats the thermal ramp with small noise on voltage and current. THERMAL_RISK is flagged 24 samples before the hard 50.0 °C isolation.
+
 ## Limitations
 
 The evaluation uses synthetic sensor data and illustrative Li-ion thresholds, not measured cell data. The thermal predictor is a fixed-window trend rule, not a trained machine-learning model. The chip produces protection decisions; the MOSFET switch, gate driver and analog sensing front end are external. This is an academic research design, not a certified battery management system.
