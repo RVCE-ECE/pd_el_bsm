@@ -60,16 +60,13 @@ module tt_um_rvce_sv_pbs (
     reg         strobe_q, commit_q;      // input registers
     reg         strobe_prev, commit_prev;
 
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            strobe_q    <= 1'b0; commit_q    <= 1'b0;
-            strobe_prev <= 1'b0; commit_prev <= 1'b0;
-        end else begin
-            strobe_q    <= uio_in[0];
-            commit_q    <= uio_in[1];
-            strobe_prev <= strobe_q;
-            commit_prev <= commit_q;
-        end
+    // These registers just follow the pins (no reset needed: they hold the
+    // pin values after a couple of clocks of the reset period).
+    always @(posedge clk) begin
+        strobe_q    <= uio_in[0];
+        commit_q    <= uio_in[1];
+        strobe_prev <= strobe_q;
+        commit_prev <= commit_q;
     end
 
     wire strobe_rise = strobe_q & ~strobe_prev;

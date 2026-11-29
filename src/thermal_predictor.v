@@ -14,10 +14,13 @@ reg [11:0] start_temp;reg [2:0] count;  // 0..WINDOW-1 (WINDOW = 8)
 /* verilator lint_off WIDTHTRUNC */
 localparam [2:0] LAST = WINDOW-1;
 /* verilator lint_on WIDTHTRUNC */
+// start_temp needs no reset: it is written (count == 0) before it is read.
+always @(posedge clk)
+ if(valid_in && count==0) start_temp<=temperature;
 always @(posedge clk or negedge rst_n)
- if(!rst_n)begin start_temp<=0;count<=0;predicted_risk<=0;rise_delta<=0;end
+ if(!rst_n)begin count<=0;predicted_risk<=0;rise_delta<=0;end
  else if(valid_in)begin
-  if(count==0)begin start_temp<=temperature;count<=1;end
+  if(count==0)begin count<=1;end
   else if(count==LAST)begin
    if(temperature>=start_temp)begin
     rise_delta<=temperature-start_temp;

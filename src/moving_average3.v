@@ -165,8 +165,16 @@ module moving_average3 (
     wire        is_act  = ($signed(dsat) > tol) || ($signed(dsat) < -tol);
     wire        last    = (bitpos == 4'd0);
 
-    // Datapath registers without reset (always initialised before use)
+    // Datapath registers without reset (always initialised before use).
+    // The change flags are written for every channel before the first done.
     always @(posedge clk) begin
+        if (phase == S_RUN && last) begin
+            case (ch)
+                2'd0:    begin v_act <= is_act; v_same <= is_same; end
+                2'd1:    begin i_act <= is_act; i_same <= is_same; end
+                default: begin t_act <= is_act; t_same <= is_same; end
+            endcase
+        end
         if (phase == S_RUN) begin
             rem  <= last ? 2'd0 : rem_n;
             dacc <= last ? 4'd0 : dsat;
@@ -182,8 +190,6 @@ module moving_average3 (
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             wp <= 2'd0; count <= 2'd0;
-            v_act <= 1'b0; i_act <= 1'b0; t_act <= 1'b0;
-            v_same <= 1'b0; i_same <= 1'b0; t_same <= 1'b0;
             phase <= S_IDLE; ch <= 2'd0; bitpos <= TOP;
             done <= 1'b0;
         end else begin
@@ -197,11 +203,6 @@ module moving_average3 (
 
                 S_RUN: begin
                     if (last) begin
-                        case (ch)
-                            2'd0:    begin v_act <= is_act; v_same <= is_same; end
-                            2'd1:    begin i_act <= is_act; i_same <= is_same; end
-                            default: begin t_act <= is_act; t_same <= is_same; end
-                        endcase
                         bitpos <= TOP;
                         if (ch == 2'd2) phase <= S_DONE;
                         else            ch    <= ch + 2'd1;
