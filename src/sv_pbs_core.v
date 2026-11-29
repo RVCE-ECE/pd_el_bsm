@@ -39,7 +39,6 @@ module sv_pbs_core (
     wire [10:0] ft11;
     wire        filtered_valid;
     wire        filter_busy;
-    reg         stage2_pending;
     wire        va, ia, ta, v_same, i_same, t_same;
 
     moving_average3 filt (
@@ -52,12 +51,9 @@ module sv_pbs_core (
         .v_same(v_same), .i_same(i_same), .t_same(t_same)
     );
 
-    // Downstream blocks update on the cycle after filtered_valid.
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) stage2_pending <= 1'b0;
-        else        stage2_pending <= filtered_valid;
-    end
-    assign busy = filter_busy | filtered_valid | stage2_pending;
+    // Downstream blocks update at the clock edge that ends filtered_valid,
+    // so their outputs are ready as soon as busy falls.
+    assign busy = filter_busy | filtered_valid;
 
     // Zero-extend to the original units/widths used by the decision logic
     wire [15:0] fv = {3'd0, fv13};

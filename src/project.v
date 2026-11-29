@@ -7,8 +7,8 @@
  * Byte-stream input protocol
  *   ui_in[7:0] : one byte of a sensor sample
  *   uio_in[0]  : byte strobe   (rising edge stores the byte on ui_in; set
- *                the byte before raising the strobe and hold it for at least
- *                one clock; the strobe may stay high for any length of time)
+ *                the byte before raising the strobe and keep it steady for
+ *                2 clocks; the strobe may stay high for any length of time)
  *   uio_in[1]  : sample commit (rising edge after all six bytes)
  *   Byte order: 0 voltage[15:8], 1 voltage[7:0], 2 current[15:8],
  *               3 current[7:0], 4 temperature[11:4], 5 temperature[3:0]
@@ -53,23 +53,20 @@ module tt_um_rvce_sv_pbs (
 
     // BYTE_STROBE and SAMPLE_COMMIT come from an external host that is not
     // clocked by clk (for example a microcontroller toggling GPIOs). They are
-    // registered together with the data byte, and only their rising edge is
-    // used, so a pulse of any length counts exactly once and the byte stored
-    // is the one present when the strobe was first seen high. (A register
-    // stage gives a full clock period for any metastability to settle.)
+    // registered (a full clock period for any metastability to settle) and
+    // only their rising edge is used, so a pulse of any length counts exactly
+    // once. The byte on ui_in is stored one clock after the strobe is first
+    // seen high, so it must stay steady for 2 clocks after the strobe rises.
     reg         strobe_q, commit_q;      // input registers
     reg         strobe_prev, commit_prev;
-    reg  [7:0]  data_q;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             strobe_q    <= 1'b0; commit_q    <= 1'b0;
             strobe_prev <= 1'b0; commit_prev <= 1'b0;
-            data_q      <= 8'd0;
         end else begin
             strobe_q    <= uio_in[0];
             commit_q    <= uio_in[1];
-            data_q      <= ui_in;
             strobe_prev <= strobe_q;
             commit_prev <= commit_q;
         end
@@ -99,7 +96,7 @@ module tt_um_rvce_sv_pbs (
         .rst_n(rst_n),
         .wr_en(byte_strobe),
         .wr_idx(byte_index),
-        .wr_data(data_q),
+        .wr_data(ui_in),
         .sample_valid(sample_valid),
         .filtered_voltage(filtered_voltage),
         .filtered_current(filtered_current),

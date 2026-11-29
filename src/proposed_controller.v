@@ -13,7 +13,7 @@ module proposed_controller(
  output reg [1:0] state,output reg derate,isolate
 );
 localparam NORMAL=0,WARNING=1,CRITICAL=2,SENSOR_DEGRADED=3;
-reg [3:0] safe_count;
+reg [2:0] safe_count;  // counts 0..4
 always @(posedge clk or negedge rst_n)
  if(!rst_n)begin state<=NORMAL;derate<=0;isolate<=0;safe_count<=0;end
  else if(valid_in)begin
