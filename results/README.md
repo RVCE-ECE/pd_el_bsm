@@ -6,11 +6,11 @@ These results come from the final design in `src/` (1x1 tile, edge-triggered BYT
 
 | File | What it is |
 |---|---|
-| `tb.fst` | Waveform written by Icarus Verilog while running the cocotb test suite (`cd test && make`), the same command the GitHub **test** workflow runs. Open it in [Surfer](https://app.surfer-project.org) or GTKWave. |
+| `tb.fst` | Waveform written by Icarus Verilog while running the cocotb test suite (`cd test && make`), the same command the GitHub **test** workflow runs. Open it in GTKWave (`gtkwave tb.fst`) or [Surfer](https://app.surfer-project.org). |
 | `results.xml` | Pass/fail record of the run: 11 of 11 tests passed. |
-| `surfer_over_temperature_test.png` | Surfer screenshot of the over-temperature test: `uo_out` goes NORMAL → WARNING → CRITICAL with ISOLATE. |
-| `surfer_thermal_prediction_test.png` | Surfer screenshot of the thermal ramp test: THERMAL_RISK (`uo_out[5]`) rises before ISOLATE (`uo_out[3]`). |
-| `surfer_slow_host_test.png` | Surfer screenshot of the slow-host test: strobes held 25 clocks, each still counted once. |
+| `gtkwave_over_temperature_test.png` | GTKWave screenshot of `tb.fst`, over-temperature test (80–108 µs): `uo_out` goes `00000000` (NORMAL) → `01000101` (WARNING + DERATE) → `10001110` (CRITICAL + ISOLATE + DERATE). |
+| `gtkwave_thermal_prediction_test.png` | GTKWave screenshot, thermal ramp test (540–740 µs): `uo_out[5]` THERMAL_RISK rises at about 562 µs, well before ISOLATE (`10111110`) at about 697 µs. |
+| `gtkwave_slow_host_test.png` | GTKWave screenshot, slow-host test (990–1032 µs): each strobe held 25 clocks (`uio_in` = 01), commit (02), BUSY (`uio_out` = 80); the sample is read correctly and `uo_out` stays NORMAL. |
 
 `uo_out` bits, MSB first: CRITICAL, WARNING, THERMAL_RISK, SENSOR_DEGRADED, ISOLATE, DERATE, state[1:0]. `uio_out[7]` is BUSY.
 
