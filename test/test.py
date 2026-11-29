@@ -44,8 +44,21 @@ async def reset(dut):
     await ClockCycles(dut.clk, 2)
 
 
-async def send_sample(dut, voltage_mv, current_ma, temp_dc):
-    """Send one sample (voltage in mV, current in mA, temperature in 0.1 degC)."""
+async def pulse(dut, mask, hold):
+    """Drive uio_in = mask for `hold` clocks, then low for `hold` clocks."""
+    await FallingEdge(dut.clk)
+    dut.uio_in.value = mask
+    await ClockCycles(dut.clk, hold, rising=False)
+    dut.uio_in.value = 0
+    await ClockCycles(dut.clk, hold, rising=False)
+
+
+async def send_sample(dut, voltage_mv, current_ma, temp_dc, hold=1):
+    """Send one sample (voltage in mV, current in mA, temperature in 0.1 degC).
+
+    `hold` is how many clocks each strobe/commit pulse stays high; the chip
+    reacts to rising edges, so any length must work.
+    """
     data = [
         (voltage_mv >> 8) & 0xFF, voltage_mv & 0xFF,
         (current_ma >> 8) & 0xFF, current_ma & 0xFF,
@@ -54,15 +67,19 @@ async def send_sample(dut, voltage_mv, current_ma, temp_dc):
     for byte in data:
         await FallingEdge(dut.clk)
         dut.ui_in.value = byte
-        dut.uio_in.value = STROBE
-        await FallingEdge(dut.clk)
-        dut.uio_in.value = 0
+        await pulse(dut, STROBE, hold)
     await FallingEdge(dut.clk)
     dut.uio_in.value = COMMIT
-    await FallingEdge(dut.clk)
+    # BUSY (uio_out[7]) rises within a few clocks of the commit ...
+    for _ in range(10):
+        await FallingEdge(dut.clk)
+        if outputs(dut)["busy"] == 1:
+            break
+    else:
+        raise AssertionError("busy did not rise after commit")
+    await ClockCycles(dut.clk, hold, rising=False)
     dut.uio_in.value = 0
-    # Wait for processing to finish (busy = uio_out[7])
-    await FallingEdge(dut.clk)
+    # ... and falls when the new outputs are ready
     for _ in range(200):
         if outputs(dut)["busy"] == 0:
             break
@@ -218,3 +235,16 @@ async def test_out_of_range_is_clipped(dut):
         o = await send_sample(dut, 0xFFFF, 200, 300)
     assert o["state"] == CRITICAL and o["isolate"] == 1
     assert o["degraded"] == 1 and o["fault"] == 1   # voltage out of sensor range
+
+
+@cocotb.test()
+async def test_slow_host_long_pulses(dut):
+    """A microcontroller holds BYTE_STROBE / SAMPLE_COMMIT high for many
+    clocks: each pulse must still count exactly once."""
+    await reset(dut)
+    for _ in range(4):
+        o = await send_sample(dut, 3700, 200, 300, hold=25)
+    assert o["state"] == NORMAL and o["isolate"] == 0 and o["fault"] == 0, f"nominal misread: {o}"
+    for _ in range(4):
+        o = await send_sample(dut, 3700, 200, 550, hold=25)
+    assert o["state"] == CRITICAL and o["isolate"] == 1, f"over-temperature missed: {o}"

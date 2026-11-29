@@ -56,9 +56,9 @@ A sample is sent as six bytes on `ui_in[7:0]`:
 | 5 | temperature[3:0] on ui_in[3:0] |
 
 1. Reset the design and keep `ena` high. The clock is 10 MHz.
-2. For each byte, put it on `ui_in` and pulse **BYTE_STROBE** (`uio[0]`) high for exactly one clock.
-3. After byte 5, pulse **SAMPLE_COMMIT** (`uio[1]`) high for one clock.
-4. Wait until **BUSY** (`uio[7]`) goes low, which takes about 50 clocks. Then read the outputs. Inputs are ignored while BUSY is high.
+2. For each byte, put it on `ui_in`, then pulse **BYTE_STROBE** (`uio[0]`) high. The chip reacts to the rising edge, so the pulse can be as long as you like (a microcontroller GPIO toggle is fine). Keep the byte steady for at least one clock after raising the strobe.
+3. After byte 5, pulse **SAMPLE_COMMIT** (`uio[1]`) high, again of any length.
+4. **BUSY** (`uio[7]`) rises within 3 clocks of the commit. Wait until it goes low again, about 50 clocks later, then read the outputs. Strobes and commits are ignored while BUSY is high.
 
 Outputs: `uo[1:0]` state, `uo[2]` DERATE, `uo[3]` ISOLATE, `uo[4]` SENSOR_DEGRADED, `uo[5]` THERMAL_RISK, `uo[6]` WARNING and `uo[7]` CRITICAL (state decoded for LEDs), `uio[4:2]` fault code, `uio[7]` BUSY.
 

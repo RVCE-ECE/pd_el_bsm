@@ -42,8 +42,8 @@ ui_in (bytes) ──► sample ring buffer ──► 3-sample moving average ─
 | Pin | Direction | Function |
 |---|---|---|
 | ui[7:0] | in | Sample data byte |
-| uio[0] | in | BYTE_STROBE |
-| uio[1] | in | SAMPLE_COMMIT |
+| uio[0] | in | BYTE_STROBE (rising edge) |
+| uio[1] | in | SAMPLE_COMMIT (rising edge) |
 | uo[1:0] | out | Proposed state (0 normal, 1 warning, 2 critical, 3 sensor degraded) |
 | uo[2] | out | DERATE |
 | uo[3] | out | ISOLATE (MOSFET gate request) |
@@ -72,7 +72,7 @@ For every sample within full scale (≤ 8191 mV, ≤ 2047 mA, ≤ 204.7 °C), th
 
 ## Verification
 
-- `test/`: a cocotb test suite with 10 tests. It covers reset and pin directions, nominal operation, over-temperature, over-voltage and over-current, a stuck sensor that degrades without isolating, thermal prediction before the hard limit, recovery hysteresis, the BUSY handshake and clipping of over-range readings. The same tests run on the gate-level netlist in the GDS workflow.
+- `test/`: a cocotb test suite with 11 tests. It covers reset and pin directions, nominal operation, over-temperature, over-voltage and over-current, a stuck sensor that degrades without isolating, thermal prediction before the hard limit, recovery hysteresis, the BUSY handshake, clipping of over-range readings, and a slow host that holds the strobe and commit pins high for many clocks. The same tests run on the gate-level netlist in the GDS workflow.
 - `research/run_equivalence.sh`: compares the taped-out core with the original V2.1 RTL (`research/reference_rtl/`) on more than 27,000 directed, boundary and random samples, with over-range values clipped for the original. Every filtered value and decision matches bit for bit. The test was checked by injecting deliberate bugs, and all of them were detected.
 - `research/run_dataset_eval.sh`: synthetic-dataset comparison of the baseline and proposed controllers (`research/model/`).
 
