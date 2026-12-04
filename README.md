@@ -85,7 +85,7 @@ cd research && ./run_equivalence.sh && ./run_dataset_eval.sh
 
 ## Results
 
-Final design: GF180MCU, single **1x1 tile**, about 60% utilisation, 10 MHz.
+Final design: GF180MCU, single **1x1 tile**, 70.8% utilisation, 10 MHz.
 
 | Check | Result |
 |---|---|
