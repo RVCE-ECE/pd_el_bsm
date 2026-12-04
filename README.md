@@ -2,7 +2,7 @@
 
 # Design and Implementation of a MOSFET-Based Adaptive Battery Safety Monitoring and Protection ASIC Using CMOS Technology
 
-**SV-PBS: Sensor-Validated Predictive Battery Safety.** A Tiny Tapeout (SKY130) project from RV College of Engineering.
+**SV-PBS: Sensor-Validated Predictive Battery Safety.** A Tiny Tapeout (GlobalFoundries GF180MCU) project from RV College of Engineering.
 
 Authors: Pavan G, Manali Kulkarni, Shylashree N, Eleena Mohapatra, RV College of Engineering
 
@@ -10,7 +10,7 @@ Authors: Pavan G, Manali Kulkarni, Shylashree N, Eleena Mohapatra, RV College of
 
 ## Overview
 
-SV-PBS is a digital battery-protection controller implemented as a SKY130 CMOS ASIC tile. It receives battery voltage, current and temperature samples and decides whether the cell should run normally, be derated, or be disconnected. Disconnection is requested on the ISOLATE pin, which drives an external protection MOSFET through a gate driver.
+SV-PBS is a digital battery-protection controller implemented as a GF180MCU (180 nm) CMOS ASIC tile. It receives battery voltage, current and temperature samples and decides whether the cell should run normally, be derated, or be disconnected. Disconnection is requested on the ISOLATE pin, which drives an external protection MOSFET through a gate driver.
 
 Conventional fixed-threshold protection reacts only after a limit is crossed, and it cannot tell a real battery fault from a faulty sensor. SV-PBS adds three things:
 
@@ -59,7 +59,7 @@ See [docs/info.md](docs/info.md) for the byte protocol and a worked example.
 
 ## Implementation for one tile
 
-The original V2.1 RTL synthesized to about 18,500 µm² of SKY130 standard cells, which is larger than a whole 1x1 tile (161 × 111.5 µm). The taped-out RTL fits one tile by:
+The design was first written for SKY130, where the original V2.1 RTL (about 18,500 µm² of cells) was larger than a whole 1x1 tile. It is now built in GF180MCU (180 nm, `gf180mcu_fd_sc_mcu7t5v0` cells), where a 1x1 tile is 346.6 × 160.7 µm with a core of about 52,000 µm². The area optimisations below keep it in one tile:
 
 - replacing three combinational divide-by-3 circuits with one shared, exact, bit-serial divider (about 47 clock cycles per sample, 4.7 µs at 10 MHz);
 - storing samples in a 3-slot ring buffer per channel that bytes are written into directly;
@@ -85,13 +85,13 @@ cd research && ./run_equivalence.sh && ./run_dataset_eval.sh
 
 ## Results
 
-Final design: single **1x1 tile**, 71.1% utilisation, 10 MHz.
+Final design: GF180MCU, single **1x1 tile**, about 60% utilisation, 10 MHz.
 
 | Check | Result |
 |---|---|
 | cocotb tests (RTL) | 11 / 11 pass |
 | Gate-level tests (GDS workflow) | pass |
-| GDS build, precheck | pass |
+| GDS build, precheck (GF180MCU) | pass |
 | DRC, LVS, antenna | pass |
 | Timing at 10 MHz | no setup or hold violations |
 | Equivalence with original V2.1 RTL | 27,460 samples, 0 mismatches |
@@ -132,7 +132,7 @@ The evaluation uses synthetic sensor data and illustrative Li-ion thresholds, no
 
 We gratefully acknowledge the Center of Excellence (CoE) in Integrated Circuits and Systems (ICAS) and the Department of Electronics and Communication Engineering (ECE) for providing the necessary resources and guidance.
 
-Special thanks to Dr. H V Ravish Aradhya (HoD - ECE), Dr. K R Usha Rani (Associate Dean - PG), Dr. K. S. Geetha (Vice Principal) and Dr. K. N. Subramanya (Principal) for their constant encouragement and support in facilitating this Tiny Tapeout SKY26D submission.
+Special thanks to Dr. H V Ravish Aradhya (HoD - ECE), Dr. K R Usha Rani (Associate Dean - PG), Dr. K. S. Geetha (Vice Principal) and Dr. K. N. Subramanya (Principal) for their constant encouragement and support in facilitating this Tiny Tapeout GF26c submission.
 
 ## What is Tiny Tapeout?
 
